@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Journal — Landscape Botanical Records</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c2f22">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plant Journal">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Newsreader:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-deep: #16241c;
+    --ink-soft: #33463a;
+    --paper: #f4efe0;
+    --paper-raised: #fbf8ef;
+    --moss: #2f4a37;
+    --moss-deep: #1c2f22;
+    --gold: #b3872f;
+    --gold-soft: #d9b871;
+    --rust: #9c4a2e;
+    --line: #cdc3a4;
+    --shadow: rgba(22,36,28,0.18);
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--moss-deep);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(255,255,255,0.03), transparent 40%);
+    color: var(--ink-deep);
+    font-family: 'Newsreader', serif;
+    min-height: 100vh;
+    padding: 32px 18px 80px;
+  }
+  .wrap{ max-width: 1080px; margin: 0 auto; }
+
+  header.journal-head{
+    text-align:center;
+    color: var(--paper);
+    margin-bottom: 34px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid rgba(244,239,224,0.18);
+  }
+  header.journal-head .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing: 0.25em;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--gold-soft);
+    margin-bottom: 10px;
+  }
+  header.journal-head h1{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size: clamp(30px, 5vw, 48px);
+    margin: 0 0 8px;
+  }
+  header.journal-head p{
+    margin:0; font-size:15px; color:rgba(244,239,224,0.65); font-style:italic;
+  }
+
+  .toolbar{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    margin-bottom:20px; flex-wrap:wrap;
+  }
+  .count-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color: var(--gold-soft);
+    letter-spacing:0.08em;
+  }
+  button{ font-family:'IBM Plex Mono', monospace; cursor:pointer; border:none; }
+  .btn-primary{
+    background: var(--gold); color: var(--moss-deep); font-weight:600;
+    padding:11px 20px; border-radius:2px; font-size:13px; letter-spacing:0.04em;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+    transition: transform .12s ease;
+  }
+  .btn-primary:hover{ transform: translateY(-1px); }
+  .btn-ghost{
+    background:transparent; color: var(--paper); border:1px solid rgba(244,239,224,0.35);
+    padding:9px 16px; border-radius:2px; font-size:12px;
+  }
+
+  /* Specimen grid */
+  .grid{
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:18px;
+  }
+  .specimen{
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 18px 16px 16px;
+    position:relative;
+    cursor:pointer;
+    box-shadow: 0 8px 18px var(--shadow);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .card-edit{
+    position:absolute; top:12px; right:12px; background: rgba(47,74,55,0.08);
+    color: var(--moss); border:1px solid rgba(47,74,55,0.2); border-radius:3px;
+    width:26px; height:26px; font-size:13px; line-height:1; z-index:2;
+    opacity:0; transition: opacity .15s ease;
+  }
+  .specimen:hover .card-edit{ opacity:1; }
+  .card-edit:hover{ background: var(--gold); color: var(--moss-deep); border-color: var(--gold); }
+  .specimen:hover{ transform: translateY(-3px); box-shadow: 0 14px 24px var(--shadow); }
+  .specimen::before{
+    content:"";
+    position:absolute; top:0; left:16px; right:16px; height:1px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px);
+  }
+  .accession{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.12em;
+    color: var(--gold); text-transform:uppercase; margin-bottom:10px;
+  }
+  .specimen h3{
+    font-family:'Fraunces', serif; font-style:italic; font-weight:500;
+    font-size:19px; margin:0 0 3px; color: var(--moss-deep);
+  }
+  .specimen .common{ font-size:13px; color: var(--ink-soft); margin-bottom:12px; }
+  .tagrow{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.03em;
+    padding:3px 8px; border-radius:10px; background: rgba(47,74,55,0.08); color: var(--moss);
+    border:1px solid rgba(47,74,55,0.18);
+  }
+  .tag.warn{ background: rgba(156,74,46,0.1); color: var(--rust); border-color: rgba(156,74,46,0.25); }
+  .empty-state{
+    color: rgba(244,239,224,0.7); text-align:center; padding: 60px 20px;
+    font-style: italic;
+  }
+
+  /* Detail / form modal */
+  .overlay{
+    position:fixed; inset:0; background: rgba(15,22,17,0.6); backdrop-filter: blur(2px);
+    display:flex; align-items:flex-start; justify-content:center; padding: 30px 16px;
+    overflow-y:auto; z-index:50;
+  }
+  .sheet{
+    background: var(--paper-raised); max-width: 780px; width:100%; border-radius:4px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.45);
+    padding: 30px 34px 40px; position:relative;
+  }
+  .sheet-close{
+    position:absolute; top:18px; right:18px; background:transparent; color: var(--ink-soft);
+    font-size:20px; line-height:1;
+  }
+  .sheet h2{
+    font-family:'Fraunces', serif; font-style:italic; font-weight:500; font-size:30px;
+    margin: 0 0 2px; color: var(--moss-deep);
+  }
+  .sheet .sub{ color: var(--ink-soft); font-size:14px; margin-bottom:22px; }
+
+  .section-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.16em;
+    text-transform:uppercase; color: var(--gold); margin: 26px 0 10px;
+    padding-bottom:6px; border-bottom: 1px solid var(--line);
+  }
+  .section-label:first-of-type{ margin-top: 4px; }
+  .field-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:12px 18px; }
+  .field-grid.single{ grid-template-columns: 1fr; }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field label{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.05em;
+    color: var(--ink-soft); text-transform:uppercase;
+  }
+  .field .value{ font-size:14.5px; color: var(--ink-deep); line-height:1.5; }
+  .field .value.empty{ color: #b3a98a; font-style: italic; }
+  .field.full{ grid-column: 1 / -1; }
+
+  input, textarea, select{
+    font-family:'Newsreader', serif; font-size:14.5px; padding:8px 10px;
+    border:1px solid var(--line); border-radius:2px; background: var(--paper);
+    color: var(--ink-deep); width:100%;
+  }
+  textarea{ resize:vertical; min-height:44px; }
+  label.form-label{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.05em;
+    color: var(--ink-soft); text-transform:uppercase; margin-bottom:4px; display:block;
+  }
+  .form-field{ margin-bottom:0; }
+
+  .research-row{
+    display:flex; gap:8px; margin-bottom:22px; padding:14px;
+    background: rgba(47,74,55,0.06); border: 1px dashed var(--line); border-radius:3px;
+  }
+  .research-row input{ flex:1; }
+  .btn-research{
+    background: var(--moss); color: var(--paper); padding:9px 16px; border-radius:2px;
+    font-size:12.5px; font-weight:600; white-space:nowrap;
+  }
+  .btn-research:disabled{ opacity:0.6; cursor:wait; }
+  .file-btn{
+    display:inline-flex; align-items:center; gap:6px; background:transparent;
+    border:1px solid var(--line); color:var(--moss); padding:9px 14px; border-radius:2px;
+    font-size:12px; font-family:'IBM Plex Mono',monospace; cursor:pointer;
+  }
+  .file-btn:hover{ border-color: var(--moss); }
+  .hint{
+    font-size:11.5px; color: var(--ink-soft); font-style:italic; margin: 8px 0 0;
+    line-height:1.5;
+  }
+  .cap-edit{
+    width:100%; font-size:10px; padding:3px 6px; border:none; border-top:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace; border-radius:0;
+  }
+  .src-badge{
+    position:absolute; bottom: 22px; left:4px; font-size:8.5px; padding:1px 5px;
+    background: rgba(20,20,20,0.55); color:#fff; border-radius:8px; font-family:'IBM Plex Mono',monospace;
+  }
+  .gallery-item{ position:relative; }
+  .gallery-item img{ width:100%; height:100px; object-fit:cover; display:block; }
+  .gallery-item .cap{ font-size:10px; padding:4px 6px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+  .gallery-item .rm{ position:absolute; top:4px; right:4px; background:rgba(20,20,20,0.6); color:#fff; border-radius:50%; width:18px;height:18px;font-size:11px;line-height:1;}
+  .add-image-row{ display:flex; gap:8px; margin-top:10px; }
+  .add-image-row input{ flex:1; }
+  .add-image-row button{ background:var(--moss); color:var(--paper); padding:8px 14px; border-radius:2px; font-size:12px;}
+
+  .sheet-actions{ display:flex; gap:10px; margin-top:28px; justify-content:flex-end; }
+  .btn-save{ background: var(--moss); color: var(--paper); padding:11px 22px; border-radius:2px; font-size:13px; font-weight:600; }
+  .btn-delete{ background: transparent; color: var(--rust); border:1px solid rgba(156,74,46,0.4); padding:11px 18px; border-radius:2px; font-size:12px;}
+  .edit-toggle{ background:transparent; border:1px solid var(--line); color:var(--moss); padding:8px 14px; border-radius:2px; font-size:12px; }
+
+  .leaf-mark{ position:absolute; bottom:10px; right:12px; opacity:0.12; width:46px; height:46px; }
+
+  #toastBox{
+    position:fixed; left:50%; bottom:-60px; transform: translateX(-50%);
+    background: var(--moss-deep); color: var(--paper); padding:12px 22px;
+    border-radius:4px; font-size:13.5px; font-family:'Newsreader',serif;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.35); z-index:100; opacity:0;
+    transition: bottom .25s ease, opacity .25s ease; max-width: 90vw; text-align:center;
+  }
+  #toastBox.toast-visible{ bottom: 26px; opacity:1; }
+
+  .confirm-overlay{
+    position:fixed; inset:0; background:rgba(15,22,17,0.55); z-index:200;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .confirm-box{
+    background: var(--paper-raised); border-radius:4px; padding:24px 26px;
+    max-width:360px; width:100%; box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+  .confirm-box p{ margin:0 0 20px; font-size:15px; color: var(--ink-deep); line-height:1.5; }
+  .confirm-actions{ display:flex; justify-content:flex-end; gap:10px; }
+  .btn-ghost-dark{
+    background:transparent; border:1px solid var(--line); color: var(--ink-soft);
+    padding:9px 16px; border-radius:2px; font-size:12.5px; font-family:'IBM Plex Mono',monospace;
+  }
+  .btn-delete-solid{
+    background: var(--rust); color: #fff; border:none; padding:9px 16px; border-radius:2px;
+    font-size:12.5px; font-family:'IBM Plex Mono',monospace; font-weight:600;
+  }
+  @media (max-width: 600px){
+    .field-grid{ grid-template-columns: 1fr; }
+    .sheet{ padding: 24px 18px 30px; }
+    .card-edit{ opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="journal-head">
+    <div class="eyebrow">Landscape Practice · Field Records</div>
+    <h1>The Plant Journal</h1>
+    <p>Specimen notes for design, siting &amp; planting decisions</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="count-tag" id="countTag">No. 000 catalogued</div>
+    <button class="btn-primary" onclick="openForm()">+ New Specimen</button>
+  </div>
+
+  <div id="grid" class="grid"></div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+// Standalone storage shim — mirrors the claude.ai window.storage API using localStorage,
+// so this app works fully offline once installed on a device.
+window.storage = {
+  async get(key){
+    const raw = localStorage.getItem('pj:' + key);
+    if(raw === null) throw new Error('not found');
+    return { key, value: raw, shared: false };
+  },
+  async set(key, value){
+    localStorage.setItem('pj:' + key, value);
+    return { key, value, shared: false };
+  },
+  async delete(key){
+    localStorage.removeItem('pj:' + key);
+    return { key, deleted: true, shared: false };
+  },
+  async list(prefix){
+    const p = 'pj:' + (prefix || '');
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(p)).map(k => k.slice(3));
+    return { keys, prefix: prefix || '', shared: false };
+  }
+};
+</script>
+<script>
+const LEAF_SVG = `<svg class="leaf-mark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M32 4C14 12 6 30 10 50c14-2 26-10 32-24C48 14 40 6 32 4Z" fill="none" stroke="#2f4a37" stroke-width="2"/><path d="M32 6v42" stroke="#2f4a37" stroke-width="1.5"/></svg>`;
+
+const FIELD_SECTIONS = [
+  { label: "Identity", fields: [
+    ["scientificName","Scientific name","single"],
+    ["commonNames","Common name(s)","single"],
+    ["family","Family",""],
+    ["genus","Genus",""],
+    ["species","Species",""],
+  ]},
+  { label: "Form & Structure", fields: [
+    ["height","Height",""],
+    ["spread","Spread / radius",""],
+    ["habit","Character (evergreen / deciduous etc.)",""],
+    ["shape","Canopy shape (umbrella, columnar, vase...)",""],
+    ["layer","Planting layer (canopy, understorey, groundcover, creeper...)",""],
+    ["characters","Distinctive characters (latex, thorns, spines...)",""],
+    ["bark","Bark — pattern, texture, colour","full"],
+    ["leaves","Leaves — shape, arrangement (ovate, palmate, simple...)","full"],
+  ]},
+  { label: "Reproduction & Pollination", fields: [
+    ["sexuality","Sexuality (monoecious / dioecious / perfect flower)",""],
+    ["pollinationVector","Pollinated by (insect, bird, wind, water...)",""],
+    ["invasive","Invasive status",""],
+    ["toxicity","Toxicity",""],
+  ]},
+  { label: "Bloom & Fruit", fields: [
+    ["flowerColour","Flower colour",""],
+    ["flowerType","Flower type / arrangement (cluster, umbel, spike...)",""],
+    ["bloomTime","Bloom time / season",""],
+    ["fruit","Fruit — colour by stage, edible?, season","full"],
+    ["seedPods","Seed pods — appearance","full"],
+    ["fallSeason","Fall / seasonal change",""],
+  ]},
+  { label: "Ecology", fields: [
+    ["light","Light needs (full sun, morning sun, shade...)",""],
+    ["water","Water needs",""],
+    ["soil","Soil character",""],
+    ["climate","Climate best suited",""],
+    ["fauna","Fauna associated with it","full"],
+    ["epiphytes","Epiphytes that grow on it","full"],
+  ]},
+  { label: "Design & Placement", fields: [
+    ["bestUseFor","Best used for (avenue, shade, fruit, flower, fence, boundary...)","full"],
+    ["companions","Best companion plants nearby","full"],
+    ["notes","Field notes","full"],
+    ["other","Other","full"],
+  ]},
+];
+
+const BLANK = { id:null, scientificName:"", commonNames:"", family:"", genus:"", species:"",
+  height:"", spread:"", habit:"", shape:"", layer:"", characters:"", bark:"", leaves:"", sexuality:"", pollinationVector:"",
+  invasive:"", toxicity:"", flowerColour:"", flowerType:"", bloomTime:"", fruit:"", seedPods:"",
+  fallSeason:"", light:"", water:"", soil:"", climate:"", fauna:"", epiphytes:"", bestUseFor:"",
+  companions:"", notes:"", other:"", gallery:[] };
+
+let ENTRIES = {};
+let ORDER = [];
+
+const SEED_SAMANEA = {
+  id: null, accession: "002",
+  scientificName: "Samanea saman",
+  commonNames: "Rain tree, monkeypod, saman, cenízaro, five o'clock tree",
+  family: "Fabaceae (Leguminosae)", genus: "Samanea", species: "saman",
+  height: "15–25 m typical in landscape use (up to 40–60 m recorded in native habitat)",
+  spread: "Up to 30–80 m — canopy width often exceeds height; symmetrical umbrella crown",
+  habit: "Evergreen to semi-deciduous depending on local climate/dry season",
+  shape: "Classic umbrella / parasol — symmetrical, wide-spreading, near-horizontal branching",
+  layer: "Canopy — overstorey shade tree",
+  characters: "No thorns or spines; sap not notably latex-bearing; distinctive leaf-folding (pulvinus) at night/rain",
+  bark: "Grey-brown, rough, furrowed into ridges",
+  leaves: "Bipinnate compound, fern-like, 12–40 cm long, 3–9 pairs of pinnae; leaflets fold at night and in rain via pulvinus (source of the name 'rain tree' / 'five o'clock tree')",
+  sexuality: "Bisexual flowers in dense hemispherical heads",
+  pollinationVector: "Insect (bees) — highly melliferous",
+  invasive: "Moderately invasive in parts of its introduced range; confirmed invasive in Fiji forming dense monospecific stands — check local status before planting",
+  toxicity: "Low / generally non-toxic; pods have sweet edible pulp eaten by animals and children — main risk is heavy pod-fall causing overeating in grazing livestock, not true poisoning",
+  flowerColour: "Pink and white powder-puff heads — white at base, pink/reddish at stamen tips",
+  flowerType: "Dense hemispherical terminal head (powder-puff), long showy stamens",
+  bloomTime: "Spring flush, though can flower more than once a year in favourable climates",
+  fruit: "Linear legume pod, 8–21 cm, green when young turning blackish-brown at maturity; indehiscent, sweet sticky pulp around 6–8 seeds — pulp edible, not a food crop otherwise",
+  seedPods: "Flat, elongated bean-like pod, dark brown at maturity, sticky sweet pulp inside around reddish-brown seeds",
+  fallSeason: "No true autumn colour change; partial leaf drop only in a marked dry season",
+  light: "Full sun to light/semi-shade",
+  water: "Tolerates dry, moist, or wet soils; drought-tolerant once established",
+  soil: "Very adaptable — sandy, loamy, or clay; acid to alkaline; saline-tolerant (but not maritime salt spray); shallow root system can suppress undergrowth",
+  climate: "Frost-tender lowland tropics/subtropics, roughly zone 10+; tolerates strong wind but not coastal salt exposure",
+  fauna: "Feeds birds (parrots, toucans, blackbirds) and mammals (monkeys, tapirs, cattle, rodents); host for several moth/butterfly larvae (Saturniidae, Pyralidae, Noctuidae); valued bee/honey plant; nitrogen-fixing root nodules",
+  epiphytes: "Commonly hosts orchids, bromeliads, and ferns in its canopy, supported by the cool microclimate of its dense shade",
+  bestUseFor: "Shade, avenue and park planting, overstory shade for shade-tolerant crops (cacao, coffee, vanilla, patchouli)",
+  companions: "Forage grasses (e.g. Axonopus compressus), cacao, coffee, vanilla, patchouli — benefits from nitrogen fixation improving soil beneath canopy",
+  notes: "Needs generous open space for its wide horizontal spread — not suited to boundary/fence use like a living hedge. Shallow roots can compete with nearby plantings.",
+  other: "",
+  gallery: []
+};
+
+const SEED_THESPESIA = {
+  id: null, accession: "001",
+  scientificName: "Thespesia populnea",
+  commonNames: "Portia tree, Indian tulip tree, milo, Pacific rosewood, seaside mahoe",
+  family: "Malvaceae", genus: "Thespesia", species: "populnea",
+  height: "6–10 m typical (up to 20 m recorded)",
+  spread: "Roughly equal to height — dense, broad crown ~15–20 ft wide",
+  habit: "Evergreen",
+  shape: "Broad, spreading/dome crown; short, often crooked bole; can be wind-shaped in exposed coastal sites",
+  layer: "Canopy — small tree/large shrub layer",
+  characters: "Contains gossypol (mild toxin in seed); no thorns or spines; sap can yield a yellow dye",
+  bark: "Young branches minutely brown-scaly; mature bark greyish, smooth to slightly rugged; heartwood dark reddish-brown to chocolate brown",
+  leaves: "Simple, alternate, entire, heart-shaped (cordate), shiny dark green above, 5–20 cm long, 5 main veins from base, near-white venation",
+  sexuality: "Bisexual / perfect flowers (hermaphrodite), capable of autonomous self-pollination",
+  pollinationVector: "Insect (bees and other flying insects primarily) — entomophilous",
+  invasive: "Least Concern (IUCN) overall; considered invasive in Florida and possibly northern Brazil — check local status",
+  toxicity: "Mild — contains gossypol (toxic to mammals in concentration); generally non-toxic to humans/pets, sap may mildly irritate sensitive skin",
+  flowerColour: "Opens pale yellow with a maroon/crimson base, deepens to orange then rose-purple by evening/next day",
+  flowerType: "Solitary, hibiscus-like, borne singly in upper leaf axils, up to 8 cm across",
+  bloomTime: "Nearly year-round where hardy — not a discrete season",
+  fruit: "Leathery, flattened, globose 5-parted capsule ~4 cm wide; yellow ripening to black; indehiscent (stays closed), persists on tree. Young flowers/buds edible cooked; capsule itself not a food fruit.",
+  seedPods: "The capsule functions as the seed pod — rounded, leathery, 5-valved, yellow-to-black; seeds 8–15mm, greyish-brown, finely hairy, buoyant for long sea dispersal",
+  fallSeason: "None — evergreen, no true autumn colour change or leaf drop period",
+  light: "Full sun — needs 6+ hours direct sun for healthy growth and flowering",
+  water: "Moderate; regular watering while establishing, drought-tolerant once mature; dislikes waterlogged roots",
+  soil: "Tolerant of sand, limestone, basalt-derived coastal soils; prefers neutral pH 6–7.4, well-drained",
+  climate: "Warm lowland tropics/subtropics, 20–30°C ideal, tolerates 10–35°C and light frost to ~4°C; 500–1,600mm annual rainfall",
+  fauna: "Attracts bees and butterflies to flowers; historically a canoe/voyaging plant; buoyant seeds colonise new shorelines aided by tides",
+  epiphytes: "Not commonly documented as an epiphyte host in available records",
+  bestUseFor: "Avenue planting, coastal windbreak, living fence/boundary, shade, erosion control on dunes",
+  companions: "Traditionally planted alongside Ficus spp., Fagraea berteroana, Casuarina equisetifolia, and Calophyllum inophyllum in Polynesian sacred groves — all salt- and wind-tolerant coastal companions",
+  notes: "Wood is termite-resistant and prized for turned bowls/carving (tan to red tones). Good pioneer/erosion-control tree for saline, sandy, wind-exposed sites.",
+  other: "",
+  gallery: []
+};
+
+const SEED_REGISTRY = [
+  { key: "thespesia_populnea", data: SEED_THESPESIA },
+  { key: "samanea_saman", data: SEED_SAMANEA },
+];
+
+async function loadAll(){
+  try{
+    const idx = await window.storage.get('plant-index');
+    ORDER = idx && idx.value ? JSON.parse(idx.value) : [];
+  }catch(e){ ORDER = []; }
+
+  let seedFlags = {};
+  try{
+    const flags = await window.storage.get('seed-flags');
+    seedFlags = flags && flags.value ? JSON.parse(flags.value) : {};
+  }catch(e){ seedFlags = {}; }
+
+  ENTRIES = {};
+  for(const id of ORDER){
+    try{
+      const rec = await window.storage.get('plant:'+id);
+      if(rec && rec.value) ENTRIES[id] = JSON.parse(rec.value);
+    }catch(e){ /* skip missing */ }
+  }
+
+  let changed = false;
+  for(const seed of SEED_REGISTRY){
+    if(!seedFlags[seed.key]){
+      const entry = JSON.parse(JSON.stringify(seed.data));
+      entry.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+      ORDER.push(entry.id);
+      ENTRIES[entry.id] = entry;
+      await saveEntry(entry);
+      seedFlags[seed.key] = true;
+      changed = true;
+    }
+  }
+  if(changed){
+    await saveIndex();
+    await window.storage.set('seed-flags', JSON.stringify(seedFlags));
+  }
+
+  render();
+}
+
+async function saveIndex(){
+  await window.storage.set('plant-index', JSON.stringify(ORDER));
+}
+async function saveEntry(entry){
+  await window.storage.set('plant:'+entry.id, JSON.stringify(entry));
+}
+async function deleteEntryStorage(id){
+  try{ await window.storage.delete('plant:'+id); }catch(e){}
+  ORDER = ORDER.filter(x=>x!==id);
+  await saveIndex();
+}
+
+function render(){
+  const grid = document.getElementById('grid');
+  document.getElementById('countTag').textContent = `No. ${String(ORDER.length).padStart(3,'0')} catalogued`;
+  if(ORDER.length===0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">The journal is empty — press "New Specimen" to log your first plant.</div>`;
+    return;
+  }
+  grid.innerHTML = ORDER.map(id=>{
+    const e = ENTRIES[id];
+    if(!e) return '';
+    const tags = [];
+    if(e.bestUseFor) e.bestUseFor.split(',').map(s=>s.trim()).filter(Boolean).slice(0,3).forEach(t=>tags.push(`<span class="tag">${escapeHtml(t)}</span>`));
+    if(e.invasive && /yes|invasive/i.test(e.invasive)) tags.push(`<span class="tag warn">invasive</span>`);
+    if(e.toxicity && !/non[- ]?toxic|no/i.test(e.toxicity) && e.toxicity.trim()) tags.push(`<span class="tag warn">toxic</span>`);
+    return `<div class="specimen" onclick="openForm('${id}')">
+      <button class="card-edit" title="Edit specimen" onclick="event.stopPropagation(); openForm('${id}', true)">✎</button>
+      <div class="accession">No. ${e.accession || id.slice(-3)} — ${escapeHtml(e.family||'—')}</div>
+      <h3>${escapeHtml(e.scientificName||'Untitled specimen')}</h3>
+      <div class="common">${escapeHtml(e.commonNames||'')}</div>
+      <div class="tagrow">${tags.join('')}</div>
+      ${LEAF_SVG}
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+let CURRENT = null;
+let EDIT_MODE = false;
+
+function openForm(id, startInEdit){
+  CURRENT = id ? JSON.parse(JSON.stringify(ENTRIES[id])) : JSON.parse(JSON.stringify(BLANK));
+  EDIT_MODE = !id || !!startInEdit;
+  renderModal();
+}
+
+function closeModal(){
+  document.getElementById('modalRoot').innerHTML = '';
+  CURRENT = null;
+}
+
+function renderModal(){
+  const isNew = !CURRENT.id;
+  const root = document.getElementById('modalRoot');
+
+  const sectionsHtml = FIELD_SECTIONS.map(sec=>{
+    const fieldsHtml = sec.fields.map(([key,label,width])=>{
+      const val = CURRENT[key] || '';
+      if(EDIT_MODE){
+        const isTextarea = width === 'full';
+        return `<div class="field ${width==='full'?'full':''}">
+          <label class="form-label">${label}</label>
+          ${isTextarea
+            ? `<textarea data-key="${key}" oninput="CURRENT['${key}']=this.value">${escapeHtml(val)}</textarea>`
+            : `<input data-key="${key}" value="${escapeHtml(val)}" oninput="CURRENT['${key}']=this.value">`}
+        </div>`;
+      }
+      return `<div class="field ${width==='full'?'full':''}">
+        <label>${label}</label>
+        <div class="value ${val?'':'empty'}">${val ? escapeHtml(val) : 'not recorded'}</div>
+      </div>`;
+    }).join('');
+    return `<div class="section-label">${sec.label}</div><div class="field-grid">${fieldsHtml}</div>`;
+  }).join('');
+
+  const galleryHtml = (CURRENT.gallery||[]).map((g,i)=>{
+    const isEmbedded = (g.url||'').startsWith('data:');
+    return `
+    <div class="gallery-item">
+      <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.caption||'')}" onerror="this.style.opacity=0.15">
+      <span class="src-badge">${isEmbedded ? '📷 saved' : '🌐 linked'}</span>
+      ${EDIT_MODE
+        ? `<input class="cap-edit" value="${escapeHtml(g.caption||'')}" placeholder="caption" oninput="CURRENT.gallery[${i}].caption=this.value">`
+        : `<div class="cap">${escapeHtml(g.caption||'')}</div>`}
+      ${EDIT_MODE ? `<button class="rm" onclick="removeImage(${i})">×</button>` : ''}
+    </div>`;
+  }).join('');
+
+  root.innerHTML = `
+    <div class="overlay" onclick="if(event.target===this) closeModal()">
+      <div class="sheet">
+        <button class="sheet-close" onclick="closeModal()">&times;</button>
+        ${EDIT_MODE ? `
+        <div class="research-row">
+          <input id="researchName" placeholder="Plant name to research (scientific or common)" value="${escapeHtml(CURRENT.scientificName||'')}">
+          <button id="researchBtn" class="btn-research" onclick="autofillFromResearch()">🔍 Research &amp; autofill</button>
+        </div>` : ''}
+
+        ${EDIT_MODE
+          ? `<label class="form-label">Scientific name</label>
+             <input style="font-family:'Fraunces',serif;font-style:italic;font-size:26px;padding:6px 8px;margin-bottom:2px;" value="${escapeHtml(CURRENT.scientificName)}" oninput="CURRENT.scientificName=this.value; document.getElementById('subLabel').textContent=CURRENT.commonNames||'';">`
+          : `<h2>${escapeHtml(CURRENT.scientificName||'Untitled specimen')}</h2>`
+        }
+        <div class="sub" id="subLabel">${escapeHtml(CURRENT.commonNames||'')}</div>
+
+        ${sectionsHtml}
+
+        <div class="section-label">Image Gallery</div>
+        <div class="gallery-grid">${galleryHtml || (EDIT_MODE ? '' : '<div class="empty-state" style="padding:20px 0;">No images yet.</div>')}</div>
+        ${EDIT_MODE ? `
+          <div class="add-image-row">
+            <input id="imgUrl" placeholder="Paste image URL">
+            <input id="imgCap" placeholder="Caption" style="max-width:140px;">
+            <button onclick="addImage()">Add link</button>
+          </div>
+          <div class="add-image-row">
+            <label class="file-btn">📁 Attach from device
+              <input type="file" accept="image/*" multiple style="display:none" onchange="handleImageFiles(this)">
+            </label>
+            <label class="file-btn">📷 Take photo
+              <input type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImageFiles(this)">
+            </label>
+          </div>
+          <p class="hint">"Attach" and "Take photo" save the picture inside the journal itself, so it works offline. "Add link" and anything pulled in by Research &amp; autofill stay as live web links — great for reference, but need internet to load.</p>` : ''}
+
+        <div class="sheet-actions">
+          ${!isNew ? `<button class="btn-delete" onclick="deleteCurrent()">Delete specimen</button>` : ''}
+          ${EDIT_MODE
+            ? `<button class="btn-save" onclick="saveCurrent()">Save specimen</button>`
+            : `<button class="edit-toggle" onclick="EDIT_MODE=true; renderModal();">Edit</button>`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function showToast(msg){
+  let el = document.getElementById('toastBox');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'toastBox';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.className = 'toast-visible';
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>{ el.className = ''; }, 3800);
+}
+
+function customConfirm(message){
+  return new Promise((resolve)=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'confirm-overlay';
+    wrap.innerHTML = `
+      <div class="confirm-box">
+        <p>${escapeHtml(message)}</p>
+        <div class="confirm-actions">
+          <button class="btn-ghost-dark" id="confirmNo">Cancel</button>
+          <button class="btn-delete-solid" id="confirmYes">Delete</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    wrap.querySelector('#confirmNo').onclick = ()=>{ wrap.remove(); resolve(false); };
+    wrap.querySelector('#confirmYes').onclick = ()=>{ wrap.remove(); resolve(true); };
+    wrap.addEventListener('click', (e)=>{ if(e.target===wrap){ wrap.remove(); resolve(false); } });
+  });
+}
+
+function addImage(){
+  const url = document.getElementById('imgUrl').value.trim();
+  const cap = document.getElementById('imgCap').value.trim();
+  if(!url) return;
+  CURRENT.gallery = CURRENT.gallery || [];
+  CURRENT.gallery.push({url, caption:cap});
+  renderModal();
+}
+function removeImage(i){
+  CURRENT.gallery.splice(i,1);
+  renderModal();
+}
+
+function handleImageFiles(inputEl){
+  const files = Array.from(inputEl.files || []);
+  files.forEach(file=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      compressImage(e.target.result, (dataUrl)=>{
+        CURRENT.gallery = CURRENT.gallery || [];
+        CURRENT.gallery.push({ url: dataUrl, caption: '' });
+        renderModal();
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+  inputEl.value = '';
+}
+
+function compressImage(dataUrl, cb){
+  const img = new Image();
+  img.onload = ()=>{
+    const maxDim = 1000;
+    let w = img.width, h = img.height;
+    if(w > maxDim || h > maxDim){
+      if(w > h){ h = Math.round(h * maxDim / w); w = maxDim; }
+      else{ w = Math.round(w * maxDim / h); h = maxDim; }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    cb(canvas.toDataURL('image/jpeg', 0.72));
+  };
+  img.onerror = ()=> cb(dataUrl);
+  img.src = dataUrl;
+}
+
+const AUTOFILL_KEYS = ["scientificName","commonNames","family","genus","species","height","spread",
+  "habit","shape","layer","characters","bark","leaves","sexuality","pollinationVector","invasive",
+  "toxicity","flowerColour","flowerType","bloomTime","fruit","seedPods","fallSeason","light","water",
+  "soil","climate","fauna","epiphytes","bestUseFor","companions","notes","other"];
+
+function extractJson(text){
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if(start === -1 || end === -1) throw new Error('No JSON found in response');
+  return JSON.parse(text.slice(start, end+1));
+}
+
+async function autofillFromResearch(){
+  const nameInput = document.getElementById('researchName');
+  const name = nameInput.value.trim();
+  if(!name){ showToast('Enter a plant name to research first.'); return; }
+  const btn = document.getElementById('researchBtn');
+  const originalLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '🔍 Researching…';
+
+  const prompt = `Research the plant "${name}" using web search.
+Respond with ONLY one JSON object, no markdown fences, no text before or after it, matching exactly this shape:
+{
+ "scientificName":"","commonNames":"","family":"","genus":"","species":"","height":"","spread":"","habit":"","shape":"","layer":"","characters":"","bark":"","leaves":"","sexuality":"","pollinationVector":"","invasive":"","toxicity":"","flowerColour":"","flowerType":"","bloomTime":"","fruit":"","seedPods":"","fallSeason":"","light":"","water":"","soil":"","climate":"","fauna":"","epiphytes":"","bestUseFor":"","companions":"","notes":"","other":"",
+ "images":[{"category":"tree","url":"","caption":""},{"category":"leaf","url":"","caption":""},{"category":"flower","url":"","caption":""},{"category":"fruit","url":"","caption":""},{"category":"bark","url":"","caption":""},{"category":"seed pod","url":"","caption":""}]
+}
+Rules: every text field value under 14 words, plain phrases, no citations. For "images", find a direct, hotlink-safe image file URL for each plant part if you can (strongly prefer upload.wikimedia.org / Wikimedia Commons URLs ending in .jpg/.jpeg/.png) — if you cannot confidently find one for a category, leave its "url" as "". Do not invent URLs. Output nothing except the JSON object.`;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }],
+        tools: [{ type: "web_search_20250305", name: "web_search" }]
+      })
+    });
+    const data = await response.json();
+    const textBlocks = (data.content || []).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    const parsed = extractJson(textBlocks);
+
+    AUTOFILL_KEYS.forEach(k=>{
+      if(parsed[k]) CURRENT[k] = parsed[k];
+    });
+    if(!CURRENT.scientificName) CURRENT.scientificName = name;
+
+    if(Array.isArray(parsed.images)){
+      CURRENT.gallery = CURRENT.gallery || [];
+      const existingUrls = new Set(CURRENT.gallery.map(g=>g.url));
+      parsed.images.forEach(img=>{
+        if(img && img.url && !existingUrls.has(img.url)){
+          CURRENT.gallery.push({ url: img.url, caption: img.category || img.caption || '' });
+          existingUrls.add(img.url);
+        }
+      });
+    }
+    renderModal();
+  }catch(err){
+    console.error('Research autofill failed:', err);
+    showToast('Could not complete the research lookup — check your connection, or fill fields in manually.');
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+  }
+}
+
+async function saveCurrent(){
+  if(!CURRENT.scientificName.trim()){
+    showToast('Give the specimen at least a scientific name before saving.');
+    return;
+  }
+  if(!CURRENT.id){
+    CURRENT.id = 'p_' + Date.now();
+    CURRENT.accession = String(ORDER.length+1).padStart(3,'0');
+    ORDER.push(CURRENT.id);
+    await saveIndex();
+  }
+  ENTRIES[CURRENT.id] = CURRENT;
+  await saveEntry(CURRENT);
+  EDIT_MODE = false;
+  closeModal();
+  render();
+}
+
+async function deleteCurrent(){
+  const ok = await customConfirm('Remove this specimen from the journal? This cannot be undone.');
+  if(!ok) return;
+  await deleteEntryStorage(CURRENT.id);
+  delete ENTRIES[CURRENT.id];
+  closeModal();
+  render();
+  showToast('Specimen deleted.');
+}
+
+loadAll();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+
+</script>
+</body>
+</html>
